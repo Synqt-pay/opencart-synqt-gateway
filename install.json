@@ -1,0 +1,7 @@
+{
+  "name": "SYNQT Payments",
+  "description": "Redirects customers to the SYNQT Payment Web App to pay for their order.",
+  "version": "1.0",
+  "author": "SYNQT",
+  "link": "https://developers.synqt.io"
+}
