@@ -37,11 +37,23 @@ class Synqt extends \Opencart\System\Engine\Controller {
 		$data['back'] = $this->url->link('marketplace/extension', 'user_token=' . $this->session->data['user_token'] . '&type=payment');
 
 		$data['payment_synqt_merchant_code'] = $this->config->get('payment_synqt_merchant_code');
-		$data['payment_synqt_secret'] = $this->config->get('payment_synqt_secret');
-		$data['payment_synqt_test'] = $this->config->get('payment_synqt_test');
+		// 1 = sandbox (default), 0 = live, stable = development only
+		$data['payment_synqt_test'] = (string)($this->config->get('payment_synqt_test') ?? '1');
+
+		// Stable is only offered when SYNQT_DEVELOPMENT is set in config.php
+		$data['development'] = defined('SYNQT_DEVELOPMENT') && SYNQT_DEVELOPMENT;
+		$data['payment_synqt_callback_url'] = $this->config->get('payment_synqt_callback_url');
+		$data['payment_synqt_debug'] = $this->config->get('payment_synqt_debug');
+
+		// Saved keys are never printed into the page, a blank field keeps them
+		$data['private_key_saved'] = (bool)$this->config->get('payment_synqt_private_key');
+		$data['secret_saved'] = (bool)$this->config->get('payment_synqt_secret');
+
+		$data['help_callback_url'] = sprintf($this->language->get('help_callback_url'), HTTP_CATALOG . 'index.php?route=extension/synqt/payment/synqt.callback');
 
 		// Order Status
 		$data['payment_synqt_order_status_id'] = (int)$this->config->get('payment_synqt_order_status_id');
+		$data['payment_synqt_review_status_id'] = (int)$this->config->get('payment_synqt_review_status_id');
 		$data['payment_synqt_failed_status_id'] = (int)$this->config->get('payment_synqt_failed_status_id');
 
 		$this->load->model('localisation/order_status');
@@ -83,20 +95,72 @@ class Synqt extends \Opencart\System\Engine\Controller {
 			$json['error']['merchant-code'] = $this->language->get('error_merchant_code');
 		}
 
-		if (!$this->request->post['payment_synqt_secret']) {
-			$json['error']['secret'] = $this->language->get('error_secret');
+		$post = $this->request->post;
+
+		// A blank key field keeps the saved value, as the page never shows it
+		foreach (['payment_synqt_private_key', 'payment_synqt_secret'] as $key) {
+			$post[$key] = trim($post[$key] ?? '') ?: (string)$this->config->get($key);
+		}
+
+		if ($post['payment_synqt_private_key'] && !openssl_pkey_get_private($post['payment_synqt_private_key'])) {
+			$json['error']['private-key'] = $this->language->get('error_private_key');
+		}
+
+		if (!$post['payment_synqt_private_key'] && !$post['payment_synqt_secret']) {
+			$json['error']['private-key'] = $this->language->get('error_credentials');
+		}
+
+		if ($post['payment_synqt_callback_url'] && !filter_var($post['payment_synqt_callback_url'], FILTER_VALIDATE_URL)) {
+			$json['error']['callback-url'] = $this->language->get('error_callback_url');
 		}
 
 		if (!$json) {
 			// Setting
 			$this->load->model('setting/setting');
 
-			$this->model_setting_setting->editSetting('payment_synqt', $this->request->post);
+			$this->model_setting_setting->editSetting('payment_synqt', $post);
 
 			$json['success'] = $this->language->get('text_success');
 		}
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * Install
+	 *
+	 * Called by Extensions > Payments when the method is installed.
+	 *
+	 * @return void
+	 */
+	public function install(): void {
+		// One row per payment attempt; kept on uninstall as a payment record
+		$this->db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "synqt_payin` (
+			`id_payin` varchar(64) NOT NULL,
+			`order_id` int(11) NOT NULL,
+			`status` varchar(16) NOT NULL DEFAULT '',
+			`date_added` datetime NOT NULL,
+			`date_modified` datetime NOT NULL,
+			PRIMARY KEY (`id_payin`),
+			KEY `order_id` (`order_id`)
+		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+		$this->load->model('setting/cron');
+
+		if (!$this->model_setting_cron->getCronByCode('synqt')) {
+			$this->model_setting_cron->addCron('synqt', 'SYNQT: check pending payments', 'hour', 'extension/synqt/payment/synqt.cron', true);
+		}
+	}
+
+	/**
+	 * Uninstall
+	 *
+	 * @return void
+	 */
+	public function uninstall(): void {
+		$this->load->model('setting/cron');
+
+		$this->model_setting_cron->deleteCronByCode('synqt');
 	}
 }
