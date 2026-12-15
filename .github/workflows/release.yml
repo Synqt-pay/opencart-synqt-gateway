@@ -21,7 +21,7 @@ jobs:
           # Shown in Extensions > Installer.
           jq --arg v "$VERSION" '.version = $v' install.json > install.tmp && mv install.tmp install.json
           # OpenCart names the extension folder after the zip, so this must stay synqt.ocmod.zip.
-          zip -rq synqt.ocmod.zip install.json README.md admin catalog -x '*.DS_Store'
+          zip -rq synqt.ocmod.zip install.json README.md LICENSE NOTICE admin catalog -x '*.DS_Store'
           unzip -l synqt.ocmod.zip | grep -E ' install.json| admin/controller/payment/synqt.php| catalog/controller/payment/synqt.php'
 
       - uses: actions/upload-artifact@v4
