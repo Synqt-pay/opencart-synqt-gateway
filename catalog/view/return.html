@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Returning to the store</title>
+</head>
+<body>
+<p>Returning to the store&hellip;</p>
+<script>
+// SYNQT sends the customer here from its own site, so a SameSite=Strict session cookie is not sent.
+// This static page sets no cookie; navigating on from the store's own page sends it again.
+var params = new URLSearchParams(location.search);
+var query = new URLSearchParams({route: 'extension/synqt/payment/synqt.complete', id_payin: params.get('id_payin') || ''});
+
+if (params.get('language')) {
+	query.set('language', params.get('language'));
+}
+
+location.replace('../../../../index.php?' + query.toString());
+</script>
+</body>
+</html>
