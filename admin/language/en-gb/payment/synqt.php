@@ -7,6 +7,7 @@ $_['text_extension']         = 'Extensions';
 $_['text_success']           = 'Success: You have modified SYNQT account details!';
 $_['text_edit']              = 'Edit SYNQT';
 $_['text_saved']             = 'Saved. Paste a new value to replace it.';
+$_['text_synqt']            = '<a href="https://synqt.io" target="_blank" rel="noopener"><img src="../extension/synqt/admin/view/image/payment/synqt.svg" alt="SYNQT" height="25"/></a>';
 $_['text_sandbox']           = 'Sandbox';
 $_['text_live']              = 'Live';
 $_['text_stable']            = 'Stable (development only)';

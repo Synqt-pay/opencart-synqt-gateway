@@ -97,7 +97,7 @@ The URL is also shown under **Extensions › Cron Jobs**. The SYNQT job runs at 
 | Merchant ID | Your SYNQT merchant code, from the SYNQT Merchant Back-office. Required. |
 | Private Key | PEM RSA private key. Token requests are signed with it (`X-Signature`, SHA256withRSA). Upload the matching public key to SYNQT. Recommended. |
 | Merchant Secret Key | Deprecated by SYNQT. Only used when no private key is set. |
-| Environment | **Sandbox** (default): `api.sandbox.synqt.io` and `payment.sandbox.synqt.io`. **Live**: `api.synqt.io` and `payment.synqt.io`. **Stable (development only)**: `api.stable.aopay.io` and `payment.stable.aopay.io`, see below. |
+| Environment | **Sandbox** (default): `api.sandbox.synqt.io` and `payment.sandbox.synqt.io`. **Live**: `api.synqt.io` and `payment.synqt.io`.  |
 | Callback URL | Leave blank to use the store's own callback URL. Set it only when SYNQT must reach the store through another address, such as a tunnel, which must forward to the default URL. |
 | Debug Logging | Logs API calls, callbacks and payment statuses to the error log. Errors are always logged. Keys, tokens and customer details are never logged. |
 | Paid Order Status | Set when SYNQT reports `SUCCESS`, for example *Processing*. |
@@ -111,22 +111,14 @@ A private key or a secret key is required. Saved keys are never shown on the set
 
 The payment method is only offered at checkout once the Merchant ID and a key are saved.
 
-### Stable environment (development only)
-
-Stable is SYNQT's development environment, for working on this extension only. It is hidden unless both `config.php` and the admin `config.php` define:
-
-```php
-define('SYNQT_DEVELOPMENT', true);
-```
-
-If Stable is selected on a store without that constant, the extension uses Sandbox instead, so a copied database cannot point a live store at the development environment.
-
 ### URLs used by the extension
 
 These are generated automatically and sent to SYNQT with each payment. Your firewall or hosting must allow SYNQT to reach the callback.
 
 - Callback: `https://your-store/index.php?route=extension/synqt/payment/synqt.callback`
-- Return: `https://your-store/index.php?route=extension/synqt/payment/synqt.complete`
+- Return: `https://your-store/extension/synqt/catalog/view/return.html`, a static page that forwards straight on to `index.php?route=extension/synqt/payment/synqt.complete`
+
+SYNQT sends the customer back from its own site, so the browser does not send a session cookie set to `SameSite=Strict`, which is OpenCart's default. The static page sets no cookie, and the forward from the store's own page sends the session cookie again, so the customer stays logged in and their cart is cleared on the success page. This works with either Strict or Lax, so there is no need to change the store's session setting. Your web server must serve static files from the `extension` folder, as it does for extension images.
 
 The callback replies 200 when the status was checked, and also for payment IDs it does not know, so SYNQT stops retrying them. It replies 500 when SYNQT could not be reached, so SYNQT retries (4 times, 2 minutes apart), and 400 for a malformed request.
 
@@ -147,7 +139,5 @@ Turn on Debug Logging while testing. Entries appear under **System › Maintenan
 
 ## Before going live
 
-- On 20 October 2026 the SYNQT hosts `api.synqt.io`, `api.sandbox.synqt.io` and `payment.sandbox.synqt.io` did not resolve in public DNS. Confirm the API and Payment Web App hosts with SYNQT before go-live.
 - Subscription products are not supported; the payment method is hidden when the cart contains a subscription.
 - Refunds are not handled by the extension; process them in the SYNQT Merchant Back-office.
-- Go-live requires sign-off from a named person after a full sandbox test run.

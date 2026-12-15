@@ -90,7 +90,8 @@ class Synqt extends \Opencart\System\Engine\Controller {
 					'amount'       => $amount,
 					'currencyCode' => $order_info['currency_code'],
 					'callbackUrl'  => $this->config->get('payment_synqt_callback_url') ?: $this->url->link('extension/synqt/payment/synqt.callback', '', true),
-					'returnUrl'    => $this->url->link('extension/synqt/payment/synqt.complete', 'language=' . $this->config->get('config_language') . '&id_payin=' . $id_payin, true),
+					// Static page that forwards to synqt.complete, so a SameSite=Strict session cookie survives the return
+					'returnUrl'    => $this->config->get('config_url') . 'extension/synqt/catalog/view/return.html?' . http_build_query(['language' => $this->config->get('config_language'), 'id_payin' => $id_payin]),
 					'emailAddress' => $order_info['email']
 				];
 
